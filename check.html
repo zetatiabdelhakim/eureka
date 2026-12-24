@@ -1,0 +1,213 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Machine check</title>
+<style>
+  body { font: 15px/1.5 system-ui; margin: 16px; color: #0f3d3e; }
+  #errors { white-space: pre-line; color: #b3261e; }
+  td, th { border-top: 1px solid #ccc; padding: 6px 10px; text-align: start; vertical-align: top; }
+</style>
+<h1 id="summary">Checking…</h1>
+<p id="errors"></p>
+<table id="sheet"></table>
+<script type="module">
+  const EXPECTED = { letters: 45, numbers: 50, animals: 40, science: 40, world: 35, life: 50, code: 25, morocco: 15 };
+  // Rules a computer can calculate. The page recalculates every answer. Add every other calculable rule here.
+  // Each function receives the input and the language: "en", "fr" or "ar".
+  const LATIN = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"], ARABIC = [..."ابتثجحخدذرزسشصضطظعغفقكلمنهوي"];
+  const shift = (word, by, language) => {
+    const alphabet = language === "ar" ? ARABIC : LATIN;
+    return [...word].map(c => alphabet.at((alphabet.indexOf(c) + by) % alphabet.length)).join("");
+  };
+  const VOWELS = { en: "aeiou", fr: "aeiou", ar: "اوي" };
+  const isVowel = (c, language) => VOWELS[language].includes(c.toLowerCase());
+  const place = (c, language) => (language === "ar" ? ARABIC : LATIN).indexOf(c.toUpperCase()) + 1;
+  const mirror = w => [...w].reverse().join("");
+  const LOOPS = { A: 1, B: 2, D: 1, O: 1, P: 1, Q: 1, R: 1 };
+  const DOTS = { ب: 1, ت: 2, ث: 3, ج: 1, خ: 1, ذ: 1, ز: 1, ش: 3, ض: 1, ظ: 1, غ: 1, ف: 1, ق: 2, ن: 1, ي: 2, ة: 2 };
+  const addUp = (w, values) => [...w].reduce((sum, c) => sum + (values[c] ?? 0), 0);
+  const digits = n => [...n].map(Number), numbersIn = text => text.match(/\d+/g).map(Number);
+  const sum = list => list.reduce((a, b) => a + b, 0), multiply = list => list.reduce((a, b) => a * b, 1);
+  const divisors = n => Array.from({ length: n }, (_, i) => i + 1).filter(d => n % d === 0).length;
+  const ROMAN = Object.entries({ M: 1000, CM: 900, D: 500, CD: 400, C: 100, XC: 90, L: 50, XL: 40, X: 10, IX: 9, V: 5, IV: 4, I: 1 });
+  const toRoman = n => ROMAN.reduce((text, [letter, value]) => { while (n >= value) { text += letter; n -= value; } return text; }, "");
+  const NAMES = {
+    en: { ..."zero one two three four five six seven eight nine ten eleven twelve".split(" ") },
+    fr: { ..."zéro un deux trois quatre cinq six sept huit neuf dix onze douze".split(" ") },
+    ar: { ..."صفر واحد اثنان ثلاثة أربعة خمسة ستة سبعة ثمانية تسعة عشرة".split(" "), 1000: "ألف" },
+  };
+  const SIZES = { K: 1, M: 2, G: 3, T: 4 };
+  const bytes = text => { const [n, unit] = text.split(" "); return n * 1000 ** SIZES[unit[0]]; };
+  const MORSE = {
+    E: "•", I: "••", T: "−", S: "•••", O: "−−−", A: "•−", H: "••••",
+    ي: "••", س: "•••", ت: "−", م: "−−", ا: "•−", ن: "−•",
+  };
+  const COMPASS = {
+    en: ["north", "east", "south", "west"], fr: ["nord", "est", "sud", "ouest"], ar: ["الشمال", "الشرق", "الجنوب", "الغرب"],
+  };
+  const items = text => text.split(/[,،] /);
+  const COMPUTED = {
+    "letter-count": w => w.length,
+    "first-letter": w => w[0].toUpperCase(),
+    "reverse": mirror,
+    "double-word": w => w + w,
+    "repeat-first": w => w[0] + w[0] + w,
+    "initials": w => w.split(" ").map(part => part[0].toUpperCase()).join(""),
+    "word-count": w => w.split(" ").length,
+    "all-vowels-o": (w, language) => language === "ar" ? w.replace(/[اي]/g, "و") : w.replace(/[aeiou]/g, "o"),
+    "vowel-count": (w, language) => [...w].filter(c => isVowel(c, language)).length,
+    "only-vowels": (w, language) => [...w].filter(c => isVowel(c, language)).join("").toUpperCase(),
+    "no-vowels": (w, language) => [...w].filter(c => !isVowel(c, language)).join(""),
+    "remove-last": w => w.slice(0, -1),
+    "middle-letter": w => w.length % 2 ? w[(w.length - 1) / 2].toUpperCase() : "no middle",
+    "first-and-last": w => (w[0] + w.at(-1)).toUpperCase(),
+    "first-to-end": w => w.slice(1) + w[0],
+    "word-and-mirror": w => w + mirror(w),
+    "count-a": (w, language) => w.split(language === "ar" ? "ا" : "a").length - 1,
+    "first-half": w => w.length % 2 ? "no half" : w.slice(0, w.length / 2),
+    "second-half": w => w.length % 2 ? "no half" : w.slice(w.length / 2),
+    "double-letter": w => (w.match(/(.)\1/) ?? w.match(/(.)\u0651/))?.[1].toUpperCase(),
+    "alphabet-position": (w, language) => place(w[0], language),
+    "consonant-count": (w, language) => [...w].filter(c => !isVowel(c, language)).length,
+    "different-letters": w => new Set(w).size,
+    "sorted-letters": (w, language) => [...w].sort((a, b) => place(a, language) - place(b, language)).join(""),
+    "swap-ends": w => w.at(-1) + w.slice(1, -1) + w[0],
+    "hidden-word": w => w.slice(1, -1),
+    "second-letters": w => [...w].filter((c, i) => i % 2).join(""),
+    "letters-times-two": w => 2 * w.length,
+    "last-letter-position": (w, language) => place(w.at(-1), language),
+    "letter-loops": (w, language) => addUp(w, language === "ar" ? DOTS : LOOPS),
+    "word-difference": pair => { const [a, b] = pair.split(/[,،] /); return [...b].filter((c, i) => c !== a[i]).join("").toUpperCase(); },
+    "swap-halves": w => w.length % 2 ? "no half" : w.slice(w.length / 2) + w.slice(0, w.length / 2),
+    "last-letter": w => w.at(-1).toUpperCase(),
+    "remove-first": w => w.slice(1),
+    "double-plus-one": n => 2 * n + 1,
+    "clock-24": (text, language) => {
+      const hour = parseInt(text), morning = { en: "am", fr: "matin", ar: "صباح" }[language];
+      return text.includes(morning) ? hour : hour + 12;
+    },
+    "plus-one": n => +n + 1,
+    "minus-one": n => n - 1,
+    "plus-ten": n => +n + 10,
+    "double": n => 2 * n,
+    "half": n => n / 2,
+    "to-ten": n => 10 - n,
+    "odd-even-zero": (text, language) => {
+      const [a, sign, b] = text.split(" "), n = sign === "−" ? a - b : sign === "×" ? a * b : +a;
+      const words = { en: ["zero", "even", "odd"], fr: ["zéro", "pair", "impair"], ar: ["صفر", "زوجي", "فردي"] }[language];
+      return words[n === 0 ? 0 : n % 2 ? 2 : 1];
+    },
+    "number-to-word": (text, language) => NAMES[language][text[0] === "★" ? text.length : text],
+    "dice": text => text.replace(/\d+/g, n => 7 - n),
+    "triple": n => 3 * n,
+    "fingers": n => 5 * n,
+    "bigger": text => Math.max(...numbersIn(text)),
+    "smaller": text => Math.min(...numbersIn(text)),
+    "digit-count": n => n.length,
+    "sum-of-two": text => sum(numbersIn(text)),
+    "reverse-digits": mirror,
+    "roman": n => toRoman(+n),
+    "from-roman": text => Array.from({ length: 1000 }, (_, i) => i + 1).find(n => toRoman(n) === text),
+    "square": n => n * n,
+    "square-root": n => Math.sqrt(n),
+    "last-digit": n => n.at(-1),
+    "first-digit": n => n[0],
+    "digit-sum": n => sum(digits(n)),
+    "biggest-digit": n => Math.max(...digits(n)),
+    "to-hundred": n => 100 - n,
+    "times-ten-minus-one": n => 10 * n - 1,
+    "round-ten": n => 10 * Math.round(n / 10),
+    "difference": text => { const [a, b] = numbersIn(text); return Math.abs(a - b); },
+    "product": text => multiply(numbersIn(text)),
+    "percent-half": (n, language) => String(n / 2).replace(".", language === "en" ? "." : ","),
+    "change-from-100": (text, language) => {
+      const left = 100 - parseInt(text);
+      return left + " " + (language !== "ar" ? "DH" : left <= 10 ? "دراهم" : "درهمًا");
+    },
+    "triangle-dots": n => n * (+n + 1) / 2,
+    "next-prime": n => { let next = +n + 1; while (divisors(next) !== 2) next++; return next; },
+    "digit-product": n => multiply(digits(n)),
+    "divisor-count": n => divisors(+n),
+    "remainder-three": n => n % 3,
+    "even-half-odd-triple": n => n % 2 ? 3 * n : n / 2,
+    "square-minus-one": n => n * n - 1,
+    "letters-in-number": (n, language) => NAMES[language][n].length,
+    "cube": n => n ** 3,
+    "nearest-five": n => 5 * Math.round(n / 5),
+    "digit-difference": n => Math.abs(n[0] - n[1]),
+    "clock-angle": text => { const angle = parseInt(text) % 12 * 30; return Math.min(angle, 360 - angle) + "°"; },
+    "sum-and-product": text => 2 * sum(numbersIn(text)),
+    "loops": n => [...n].reduce((sum, d) => sum + ({ 0: 1, 6: 1, 8: 2, 9: 1 }[d] ?? 0), 0),
+    "next-letter": (w, language) => shift(w, 1, language),
+    "binary": n => Number(n).toString(2),
+    "repeat": text => { const [shape, times] = text.split(" × "); return shape.repeat(times); },
+    "smaller-memory": text => items(text).sort((a, b) => bytes(b) - bytes(a))[0],
+    "from-binary": n => parseInt(n, 2),
+    "not": n => [...n].map(bit => 1 - bit).join(""),
+    "previous-letter": (w, language) => shift(w, -1, language),
+    "letters-to-numbers": (w, language) => [...w].map(c => place(c, language)).join("-"),
+    "sort": (text, language) => items(text)
+      .sort((a, b) => language === "ar" ? place(a, language) - place(b, language) : a - b).join(language === "ar" ? "، " : ", "),
+    "max": text => Math.max(...items(text)),
+    "list-length": text => items(text).length,
+    "first-item": text => items(text)[0],
+    "count-ones": n => n.split("1").length - 1,
+    "and-gate": text => Math.min(...numbersIn(text)),
+    "or-gate": text => Math.max(...numbersIn(text)),
+    "parity": n => n + (n.split("1").length - 1) % 2,
+    "run-length": w => w.replace(/(.)\1*/g, run => run.length + run[0]),
+    "morse": w => [...w].map(c => MORSE[c]).join(" "),
+    "turn-robot": (text, language) => {
+      const [start, ...turns] = text.split(" + "), right = { en: "right", fr: "droite", ar: "يمين" }[language];
+      return COMPASS[language].at(turns.reduce((way, turn) => way + (turn === right ? 1 : 3), COMPASS[language].indexOf(start)) % 4);
+    },
+  };
+  const MUST_COMPUTE = ["numbers", "letters", "code"];
+
+  const load = name => fetch(`data/${name}.json`, { cache: "no-store" }).then(r => r.json());
+  const [machines, en, fr, ar] = await Promise.all(["machines", "en", "fr", "ar"].map(load));
+  const languages = { en, fr, ar };
+  const errors = [], report = (id, problem) => errors.push(`${id}: ${problem}`);
+  let calculated = 0;
+
+  for (const [category, count] of Object.entries(EXPECTED)) {
+    const found = machines.filter(m => m.category === category).length;
+    if (found !== count) report(category, `${found} machines instead of ${count}`);
+  }
+  if (new Set(machines.map(m => m.id)).size !== machines.length) report("ids", "some are repeated");
+
+  function checkText(id, language, t) {
+    const say = problem => report(`${id} (${language})`, problem);
+    if (!t?.rule || !t.fact || t.examples?.length !== 6 || t.proof?.length !== 3) return say("something is missing");
+    const inputs = [...t.examples, ...t.proof].map(row => row[0]);
+    if (new Set(inputs).size !== 9) say("an input is used twice");
+    if (new Set(t.examples.map(row => row[1])).size < 2) say("all examples give the same answer");
+    for (const p of t.proof) if (p.length !== 4 || new Set(p.slice(1)).size !== 3) say(`"${p[0]}" needs 3 different options`);
+    if (t.fact.length > 110) say("the fact is too long");
+    const rule = COMPUTED[id];
+    if (!rule) return;
+    calculated++;
+    for (const [input, output] of [...t.examples, ...t.proof])
+      if (String(rule(input, language)) !== output) say(`"${input}" should give ${rule(input, language)}, not ${output}`);
+  }
+  for (const m of machines) {
+    if (![1, 2, 3].includes(m.level)) report(m.id, "level must be 1, 2 or 3");
+    for (const [name, data] of Object.entries(languages)) checkText(m.id, name, data.machines[m.id]);
+  }
+  const allKeys = new Set(Object.values(languages).flatMap(data => Object.keys(data.ui)));
+  for (const [name, data] of Object.entries(languages))
+    for (const key of allKeys) if (!data.ui[key]) report(`ui (${name})`, `"${key}" is missing`);
+
+  const cell = (t, language) => {
+    const [dir, arrow] = language === "ar" ? ["rtl", "←"] : ["ltr", "→"];
+    const pair = (a, b) => `<bdi>${a}</bdi> ${arrow} <bdi>${b}</bdi>`;
+    return `<td dir="${dir}">${t.examples.map(e => pair(...e)).join("<br>")}</td>
+      <td dir="${dir}">${t.proof.map(([i, right, ...wrong]) => `${pair(i, `<b>${right}</b>`)} (${wrong.join(" / ")})`).join("<br>")}<br><i>${t.rule} ${t.fact}</i></td>`;
+  };
+  sheet.innerHTML = "<tr><th>Machine</th><th colspan=2>English</th><th colspan=2>French</th><th colspan=2>Arabic</th></tr>" + machines.map(m =>
+    `<tr><td>${m.id}<br>${m.category} ${m.level}</td>${Object.entries(languages).map(([name, data]) =>
+      data.machines[m.id] ? cell(data.machines[m.id], name) : "<td colspan=2>missing</td>").join("")}</tr>`).join("");
+  const byHand = machines.filter(m => MUST_COMPUTE.includes(m.category) && !COMPUTED[m.id]).map(m => m.id);
+  summary.textContent = (errors.length ? `${errors.length} problems` : `All ${machines.length} machines are correct`)
+    + ` · ${calculated / 3} recalculated · check by hand: ${byHand.join(", ") || "none"}`;
+  document.getElementById("errors").textContent = errors.join("\n");
+</script>

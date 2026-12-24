@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0E1B18">
+  <title>EUREKA</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="preload" href="fonts/belleza.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+
+<!-- Drawings used more than once -->
+<svg class="drawings" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 48 14"><path d="M1 7h45M40 1.500L46.500 7L40 12.500"/></symbol>
+  <symbol id="seal-moon" viewBox="0 0 64 64"><path d="M37 17a15.500 15.500 0 1 0 10.500 21.500a13.500 13.500 0 0 1-10.500-21.500zM45 21v7M41.500 24.500h7"/></symbol>
+  <symbol id="seal-flame" viewBox="0 0 64 64"><path d="M33 13c1 8 11 13 11 24a12 12 0 0 1-24 0c0-6 3-9 5-12c1 3 2 5 4 6c-1-7 1-13 4-18z"/><path d="M32 49a6 6 0 0 0 6-6c0-4-5-6-6-10c-1 4-6 6-6 10a6 6 0 0 0 6 6z"/></symbol>
+  <symbol id="seal-wave" viewBox="0 0 64 64"><path d="M11 40c9 0 9-19 23-19c9 0 13 6 13 11c0 4-3 6-6 6c-4 0-5-3-4.500-5.500M11 40c5 4 9 4 14 0s9-4 14 0s9 4 14 0M17 47.500c4 2.500 7 2.500 11 0s7-2.500 11 0s5 2 8 .5"/></symbol>
+  <symbol id="seal-key" viewBox="0 0 64 64"><circle cx="32" cy="21.500" r="8"/><circle cx="32" cy="21.500" r="3"/><path d="M32 29.500V51M32 43h7M32 49h7M28.500 33h7"/></symbol>
+  <symbol id="seal-palm" viewBox="0 0 64 64"><path d="M30 51c2-8 2.500-15 2-23M34.500 51c1-8 .5-16-2.500-23M32 28c-4-6-11-7-16-2M32 28c-7-2-12 2-13 8M32 28c-2-7-7-11-12-10M32 28c4-6 11-7 16-2M32 28c7-2 12 2 13 8M32 28c2-7 7-11 12-10M25 51h15"/></symbol>
+  <symbol id="seal-star" viewBox="0 0 64 64"><path d="M38 14l3.700 9.200l9.900.7l-7.600 6.400l2.400 9.600L38 34.600l-8.400 5.300l2.400-9.600l-7.600-6.400l9.900-.7zM24.500 37L15 46.500M29 45l-7.500 7.500M37 42.500l-6 6"/></symbol>
+  <symbol id="seal-crown" viewBox="0 0 64 64"><path d="M19 41l-3-17l9.500 8L32 18l6.500 14l9.500-8l-3 17zM20 47h24"/><circle cx="16" cy="21.500" r="1.800"/><circle cx="32" cy="15.500" r="1.800"/><circle cx="48" cy="21.500" r="1.800"/></symbol>
+  <symbol id="seal-eye" viewBox="0 0 64 64"><path d="M12 32c6-9 12-13 20-13s14 4 20 13c-6 9-12 13-20 13s-14-4-20-13z"/><circle cx="32" cy="32" r="8"/><circle cx="32" cy="32" r="2.500"/></symbol>
+  <symbol id="rule-1" viewBox="0 0 48 48"><path d="M12 21a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v7a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7zM19 25h10M2 25h5M41 25h5M43.500 22.500L46 25l-2.500 2.500"/></symbol>
+  <symbol id="rule-2" viewBox="0 0 48 48"><g fill="currentColor"><circle cx="6" cy="24" r="2.200"/><circle cx="13.200" cy="24" r="2.200"/><circle cx="20.400" cy="24" r="2.200"/><circle cx="27.600" cy="24" r="2.200"/><circle cx="34.800" cy="24" r="2.200"/></g><circle cx="42" cy="24" r="2.600"/></symbol>
+  <symbol id="rule-3" viewBox="0 0 48 48"><path d="M8 38h32M13 38v-5a11 11 0 0 1 22 0v5M24 16v-6M12 20l-4-4M36 20l4-4"/></symbol>
+  <symbol id="rule-4" viewBox="0 0 48 48"><path d="M3 16h11v16H3zM18.500 16h11v16h-11zM34 16h11v16H34zM21.500 24.500l2 2l3.500-4.500"/></symbol>
+  <symbol id="rule-5" viewBox="0 0 48 48"><path d="M4 25l5.500 6L20 17M29 17l13 14M42 17L29 31"/></symbol>
+  <symbol id="rule-6" viewBox="0 0 48 48"><path d="M8 18h12a6 6 0 0 1-12 0zM28 18h12a6 6 0 0 1-12 0zM13 34q13 2 23-3.500"/></symbol>
+</svg>
+
+<!-- Opening: the question mark, then the exclamation mark inside it -->
+<div id="intro" aria-hidden="true">
+  <svg viewBox="0 0 240 240" fill="none" stroke-width="9" stroke-linecap="round">
+    <path class="ask" pathLength="1" d="M68 100a52 52 0 0 1 104 0c0 24-16 34-30 45" stroke="#F2ECE0"/>
+    <path class="know" pathLength="1" d="M120 88v72" stroke="#D9C08A"/>
+    <circle class="dot" cx="120" cy="188" r="7" fill="#D9C08A"/>
+  </svg>
+</div>
+
+<main id="home" class="screen">
+  <header class="name">
+    <img src="wordmark.svg" alt="EUREKA" width="424" height="80">
+    <p class="cry" data-text="cry"></p>
+    <h1 class="tagline" data-text="tagline"></h1>
+  </header>
+  <div class="machine-place">
+    <!-- The one and only machine. It moves from screen to screen. app.js draws the paths. -->
+    <div id="machine" data-pose="asleep" role="img" data-label="theMachine">
+      <svg class="lid" viewBox="24 28 192 72" aria-hidden="true">
+        <defs>
+          <path id="body"/>
+          <clipPath id="above"><rect x="-300" y="-100" width="840" height="200.600"/></clipPath>
+          <clipPath id="below"><rect x="-300" y="100" width="840" height="200"/></clipPath>
+          <clipPath id="within"><use href="#body"/></clipPath>
+          <linearGradient id="lacquer" gradientUnits="userSpaceOnUse" x1="0" y1="34" x2="0" y2="150">
+            <stop offset="0" stop-color="#24493D"/><stop offset=".3" stop-color="#193629"/><stop offset=".68" stop-color="#17322A"/><stop offset="1" stop-color="#0D201A"/>
+          </linearGradient>
+          <linearGradient id="brass" gradientUnits="userSpaceOnUse" x1="30" y1="34" x2="210" y2="150">
+            <stop offset="0" stop-color="#E9D6A4"/><stop offset=".25" stop-color="#B59E6C"/><stop offset=".55" stop-color="#85704A"/><stop offset=".8" stop-color="#BBA470"/><stop offset="1" stop-color="#8A754C"/>
+          </linearGradient>
+          <linearGradient id="sheen"><stop offset="0" stop-color="#F2ECE0" stop-opacity="0"/><stop offset=".5" stop-color="#F2ECE0" stop-opacity=".13"/><stop offset="1" stop-color="#F2ECE0" stop-opacity="0"/></linearGradient>
+          <radialGradient id="gloss"><stop offset="0" stop-color="#F2ECE0" stop-opacity=".13"/><stop offset="1" stop-color="#F2ECE0" stop-opacity="0"/></radialGradient>
+          <linearGradient id="lips" gradientUnits="userSpaceOnUse" x1="0" y1="96" x2="0" y2="104">
+            <stop offset="0" stop-color="#EDDCAE"/><stop offset=".5" stop-color="#D9C08A"/><stop offset="1" stop-color="#AF9560"/>
+          </linearGradient>
+        </defs>
+        <g clip-path="url(#above)">
+          <use href="#body" fill="url(#lacquer)"/>
+          <g clip-path="url(#within)"><ellipse cx="120" cy="35" rx="104" ry="19" fill="url(#gloss)"/><rect class="sheen" x="-110" y="0" width="90" height="170" fill="url(#sheen)"/></g>
+          <use href="#body" class="edge"/>
+        </g>
+        <path id="lid-rim" class="rim"/>
+        <g class="eyes"><path id="left-eye"/><path id="right-eye"/></g>
+      </svg>
+      <div class="inside"><p id="rule"></p></div>
+      <svg class="base" viewBox="24 100 192 56" aria-hidden="true">
+        <g clip-path="url(#below)">
+          <use href="#body" fill="url(#lacquer)"/>
+          <g clip-path="url(#within)"><rect class="sheen" x="-110" y="0" width="90" height="170" fill="url(#sheen)"/></g>
+          <use href="#body" class="edge"/>
+        </g>
+        <g id="lights"></g>
+        <path id="mouth"/>
+      </svg>
+    </div>
+  </div>
+  <div class="panel">
+    <div id="home-teams"></div>
+    <button id="play" class="main-button" data-text="play"></button>
+    <nav>
+      <button class="link" data-text="rules" data-go="rules"></button>
+      <button class="link" data-text="settings" data-go="settings"></button>
+    </nav>
+  </div>
+  <footer>
+    <span id="made-by"></span>
+    <svg class="infinity" viewBox="0 0 48 22" aria-hidden="true">
+      <path d="M24 11C20 5 16 2 11.500 2a9 9 0 0 0 0 18C16 20 20 17 24 11S32 2 36.500 2a9 9 0 0 1 0 18C32 20 28 17 24 11z"/>
+      <path class="traveler" pathLength="100" d="M24 11C20 5 16 2 11.500 2a9 9 0 0 0 0 18C16 20 20 17 24 11S32 2 36.500 2a9 9 0 0 1 0 18C32 20 28 17 24 11z"/>
+    </svg>
+  </footer>
+</main>
+
+<section id="teams" class="screen page" hidden>
+  <header><button class="back" data-label="back" data-go="back"><svg class="arrow"><use href="#arrow"/></svg></button><h2 data-text="teams"></h2></header>
+  <div class="page-body">
+    <div id="team-tabs"></div>
+    <div id="team-editor">
+      <label><span data-text="teamName"></span><input id="team-name" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <fieldset><legend data-text="emblem"></legend><div id="emblems"></div></fieldset>
+      <fieldset><legend data-text="color"></legend><div id="colors"></div></fieldset>
+    </div>
+  </div>
+  <button class="main-button" data-text="done" data-go="back"></button>
+</section>
+
+<section id="settings" class="screen page" hidden>
+  <header><button class="back" data-label="back" data-go="back"><svg class="arrow"><use href="#arrow"/></svg></button><h2 data-text="settings"></h2></header>
+  <div class="page-body">
+    <div id="game-choices"></div>
+    <div id="settings-choices"></div>
+    <button id="forget" class="link" data-text="forget"></button>
+    <p id="forgotten" role="status"></p>
+  </div>
+</section>
+
+<section id="game" class="screen" data-phase="examples" hidden>
+  <header class="top">
+    <p id="count"></p>
+    <button id="fullscreen" class="tool" data-label="fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button id="pause-button" class="tool" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+  </header>
+  <div id="stage">
+    <p id="speech" aria-live="polite"></p>
+    <div id="challenger"></div>
+    <div class="machine-place"></div>
+    <div id="now"><span class="in"></span><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg><span class="out"></span></div>
+    <ul id="ledger"></ul>
+    <div id="verdict"><ul id="answers"></ul><p id="fact"></p></div>
+  </div>
+  <div id="time" role="timer" data-label="timeLeft"><i></i></div>
+  <div id="buttons" dir="ltr"></div>
+  <div id="options" dir="ltr"></div>
+  <button id="next" class="main-button" data-text="next"></button>
+</section>
+
+<section id="result" class="screen" hidden>
+  <div class="machine-side"><p id="last-line"></p><div class="machine-place"></div></div>
+  <div class="podium">
+    <div id="winner"></div>
+    <ul id="ranking"></ul>
+    <p id="best"></p>
+    <button id="play-again" class="main-button" data-text="playAgain"></button>
+    <button class="link" data-text="home" data-go="home"></button>
+  </div>
+</section>
+
+<section id="rules" class="screen page" hidden>
+  <header><button class="back" data-label="back" data-go="back"><svg class="arrow"><use href="#arrow"/></svg></button><h2 data-text="rules"></h2></header>
+  <div class="rules-body">
+    <div id="demo" aria-hidden="true">
+      <p id="demo-line"></p>
+      <div class="machine-place"></div>
+      <div id="demo-now"><span class="in"></span><svg class="arrow"><use href="#arrow"/></svg><span class="out"></span></div>
+    </div>
+    <div class="page-body">
+      <ol id="rule-list"></ol>
+      <div id="rule-keys"></div>
+    </div>
+  </div>
+</section>
+
+<section id="pause" class="screen" hidden>
+  <h2 data-text="pause"></h2>
+  <div class="machine-place"></div>
+  <button id="continue" class="main-button" data-text="continue"></button>
+  <nav>
+    <button class="link" data-text="rules" data-go="rules"></button>
+    <button class="link" data-text="settings" data-go="settings"></button>
+    <button id="quit" class="link" data-text="home"></button>
+  </nav>
+</section>
+
+</body>
+</html>
