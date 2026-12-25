@@ -10,7 +10,7 @@
 <p id="errors"></p>
 <table id="sheet"></table>
 <script type="module">
-  const EXPECTED = { letters: 45, numbers: 50, animals: 40, science: 40, world: 35, life: 50, code: 25, morocco: 15 };
+  const EXPECTED = { letters: 76, numbers: 88, animals: 62, science: 72, world: 60, life: 73, code: 43, morocco: 26 };
   // Rules a computer can calculate. The page recalculates every answer. Add every other calculable rule here.
   // Each function receives the input and the language: "en", "fr" or "ar".
   const LATIN = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"], ARABIC = [..."ابتثجحخدذرزسشصضطظعغفقكلمنهوي"];
@@ -45,6 +45,15 @@
     en: ["north", "east", "south", "west"], fr: ["nord", "est", "sud", "ouest"], ar: ["الشمال", "الشرق", "الجنوب", "الغرب"],
   };
   const items = text => text.split(/[,،] /);
+  const comma = language => language === "ar" ? "، " : ", ";
+  const nextVowel = (c, language) => { const v = VOWELS[language]; return v.at((v.indexOf(c) + 1) % v.length); };
+  const longestOf = list => list.reduce((best, w) => w.length > best.length ? w : best);
+  const commonDivisor = (a, b) => b ? commonDivisor(b, a % b) : a;
+  const factorial = n => n < 2 ? 1 : n * factorial(n - 1);
+  const minutes = text => { const [h, m] = numbersIn(text); return 60 * h + m; };
+  const toClock = total => { const m = (total + 720) % 720; return (Math.floor(m / 60) || 12) + ":" + String(m % 60).padStart(2, "0"); };
+  const digitRoot = n => (n - 1) % 9 + 1;
+  const MATCHES = [6, 2, 5, 5, 4, 5, 6, 3, 7, 6];
   const COMPUTED = {
     "letter-count": w => w.length,
     "first-letter": w => w[0].toUpperCase(),
@@ -160,6 +169,104 @@
       const [start, ...turns] = text.split(" + "), right = { en: "right", fr: "droite", ar: "يمين" }[language];
       return COMPASS[language].at(turns.reduce((way, turn) => way + (turn === right ? 1 : 3), COMPASS[language].indexOf(start)) % 4);
     },
+    "last-two": w => w.slice(-2),
+    "longest-word": text => longestOf(items(text)),
+    "last-word": text => text.split(" ").pop(),
+    "double-vowels": (w, language) => [...w].map(c => isVowel(c, language) ? c + c : c).join(""),
+    "dictionary-first": (text, language) => items(text).sort((a, b) => a.localeCompare(b, language))[0],
+    "repeat-last": w => w + w.at(-1).repeat(2),
+    "swap-pairs": w => w.length % 2 ? "odd length" : w.replace(/(.)(.)/g, "$2$1"),
+    "first-letter-next": (w, language) => (language === "ar" ? shift(w[0], 1, language) : shift(w[0].toUpperCase(), 1, language).toLowerCase()) + w.slice(1),
+    "next-vowel": (w, language) => [...w].map(c => isVowel(c, language) ? nextVowel(c, language) : c).join(""),
+    "last-vowel": (w, language) => [...w].findLast(c => isVowel(c, language)).toUpperCase(),
+    "before-last": w => w.at(-2).toUpperCase(),
+    "third-letter": w => w[2].toUpperCase(),
+    "remove-middle": w => w.length % 2 ? w.slice(0, (w.length - 1) / 2) + w.slice((w.length + 1) / 2) : "no middle",
+    "last-to-front": w => w.at(-1) + w.slice(0, -1),
+    "vowels-first": (w, language) => [...w].sort((a, b) => isVowel(b, language) - isVowel(a, language)).join(""),
+    "remove-repeats": w => [...new Set(w)].join(""),
+    "most-frequent-letter": w => {
+      const count = c => w.split(c).length, best = Math.max(...[...w].map(count));
+      const winners = new Set([...w].filter(c => count(c) === best));
+      return winners.size === 1 ? [...winners][0].toUpperCase() : "a tie";
+    },
+    "ends-distance": (w, language) => Math.abs(place(w[0], language) - place(w.at(-1), language)),
+    "earliest-letter": (w, language) => (language === "ar" ? ARABIC : LATIN).find(c => w.toUpperCase().includes(c)),
+    "sum-positions": (w, language) => sum([...w].map(c => place(c, language))),
+    "vowels-to-numbers": (w, language) => w.replace(/./g, c => VOWELS[language].indexOf(c) + 1 || c),
+    "word-lengths": text => text.split(" ").map(w => w.length).join("-"),
+    "common-letter": text => { const [a, b] = items(text); return [...new Set(a)].filter(c => b.includes(c)).join("").toUpperCase(); },
+    "swap-starts": text => text.replace(/^(.)(.*) (.)(.*)$/, "$3$2 $1$4"),
+    "palindrome": w => w + mirror(w).slice(1),
+    "letter-pattern": (w, language) => [...w].map(c => isVowel(c, language) ? "○" : "●").join(""),
+    "quarter": n => n / 4,
+    "weeks-to-days": text => 7 * numbersIn(text)[0],
+    "smallest-digit": n => Math.min(...digits(n)),
+    "middle-number": text => sum(numbersIn(text)) / 2,
+    "half-hour-later": text => toClock(minutes(text) + 30),
+    "tens-digit": n => Math.floor(n / 10) % 10,
+    "count-zeros": n => n.split("0").length - 1,
+    "minutes-to-hour": text => 60 - numbersIn(text)[1],
+    "biggest-divisor": n => { let d = n - 1; while (n % d) d--; return d; },
+    "smallest-divisor": n => { let d = 2; while (n % d) d++; return d; },
+    "common-divisor": text => commonDivisor(...numbersIn(text)),
+    "common-multiple": text => { const [a, b] = numbersIn(text); return a * b / commonDivisor(a, b); },
+    "digit-squares": n => sum(digits(n).map(d => d * d)),
+    "power-of-two": n => 2 ** n,
+    "factorial": text => factorial(numbersIn(text)[0]),
+    "ten-percent-off": (n, language) => String((10 * n - n) / 10).replace(".", language === "en" ? "." : ","),
+    "digit-sum-again": n => digitRoot(+n),
+    "minus-reverse": n => Math.abs(n - mirror(n)),
+    "sort-digits": n => digits(n).sort((a, b) => a - b).join(""),
+    "minus-digit-sum": n => n - sum(digits(n)),
+    "sum-then-difference": text => { const [a, b] = numbersIn(text); return `${a + b}${Math.abs(a - b)}`; },
+    "remainder": text => { let [a, b] = numbersIn(text); while (a >= b) a -= b; return a; },
+    "square-last-digit": n => String(n * n).at(-1),
+    "matchsticks": n => sum(digits(n).map(d => MATCHES[d])),
+    "roman-length": n => toRoman(+n).length,
+    "triangle-area": text => multiply(numbersIn(text)) / 2,
+    "polygon-angles": text => 180 * numbersIn(text)[0] - 360 + "°",
+    "diagonals": text => { const [n] = numbersIn(text); return (n * n - 3 * n) / 2; },
+    "handshakes": text => { const [n] = numbersIn(text); return sum(Array.from({ length: n }, (_, i) => i)); },
+    "third-angle": text => 180 - sum(numbersIn(text)) + "°",
+    "fraction-percent": (text, language) => { const [a, b] = numbersIn(text); return 100 * a / b + (language === "fr" ? "\u00a0%" : "%"); },
+    "simplify-fraction": text => { const [a, b] = numbersIn(text), d = commonDivisor(a, b); return `${a / d}/${b / d}`; },
+    "mirror-clock": text => toClock(720 - minutes(text)),
+    "century": text => Math.ceil(numbersIn(text)[0] / 100),
+    "minutes-since-midnight": minutes,
+    "median": text => { const list = numbersIn(text).sort((a, b) => a - b); return list[(list.length - 1) / 2]; },
+    "next-square": n => { let side = 1; while (side * side <= n) side++; return side * side; },
+    "molecule-atoms": text => sum([...text.matchAll(/[A-Z][a-z]?(\d*)/g)].map(([, n]) => +n || 1)),
+    "half-a-year-later": (month, language) => {
+      const name = i => new Date(2026, i, 1).toLocaleString(language === "ar" ? "ar-EG" : language, { month: "long" });
+      return name((Array.from({ length: 12 }, (_, i) => name(i)).indexOf(month) + 6) % 12);
+    },
+    "moon-weight": text => text.replace(/\d+/, n => n / 6),
+    "fahrenheit": text => String(Math.round(parseInt(text.replace("−", "-")) * 1.8 + 32)).replace("-", "−") + "°",
+    "last-item": text => items(text).pop(),
+    "parent-folder": path => path.split("/").at(-2),
+    "different-or-same": text => +(text[0] !== text.at(-1)),
+    "reverse-list": (text, language) => items(text).reverse().join(comma(language)),
+    "average": text => sum(numbersIn(text)) / numbersIn(text).length,
+    "remove-duplicates": (text, language) => items(text).filter((x, i, all) => all.indexOf(x) === i).join(comma(language)),
+    "mirror-alphabet": (w, language) => [...w].map(c => (language === "ar" ? ARABIC : LATIN).at(-place(c, language))).join(""),
+    "binary-plus-one": n => (parseInt(n, 2) + 1).toString(2),
+    "from-hex": n => parseInt(n, 16),
+    "bits-needed": n => Number(n).toString(2).length,
+    "unfold": text => text.replace(/(\d)(\D)/g, (_, n, c) => c.repeat(n)),
+    "fizzbuzz": n => n % 15 === 0 ? "FizzBuzz" : n % 5 === 0 ? "Buzz" : n % 3 === 0 ? "Fizz" : n,
+    "count-even": text => numbersIn(text).filter(n => n % 2 === 0).length,
+    "stack": text => text.split(" ").reduce((pile, step) => step[0] === "+" ? [...pile, step.slice(1)] : pile.slice(0, -1), []).at(-1),
+    "variable": text => {
+      const box = {}, read = part => box[part] ?? +part;
+      for (const step of text.split(/[;؛] /)) {
+        const [name, value] = step.split(" = "), [a, sign, b] = value.split(" ");
+        box[name] = !sign ? read(a) : sign === "+" ? read(a) + read(b) : sign === "×" ? read(a) * read(b) : read(a) - read(b);
+      }
+      return box.x;
+    },
+    "spreadsheet-column": text => [...text].reduce((n, c) => 26 * n + place(c, "en"), 0),
+    "bit-difference": text => { const [a, b] = text.match(/\d+/g); return [...a].filter((c, i) => c !== b[i]).length; },
   };
   const MUST_COMPUTE = ["numbers", "letters", "code"];
 
